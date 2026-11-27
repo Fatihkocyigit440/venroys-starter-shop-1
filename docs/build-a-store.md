@@ -1,7 +1,8 @@
 # Build a Venroys store with an AI coding agent
 
 A step-by-step playbook for Claude Code, Codex or any coding agent that can run commands. Follow it in order.
-The goal: a website for the user's Venroys store where a test purchase is **paid**, then the same store live.
+The goal: a website for the user's Venroys store where a purchase is **paid**. A store that is already fully set up
+in Venroys takes two prompts and goes live directly (the fast path). Other stores practise in the sandbox first.
 
 The user does five things themselves. Everything else is yours.
 
@@ -18,7 +19,10 @@ The user does five things themselves. Everything else is yours.
 - **Never ask for API keys in the chat** and never write them into code, commits or logs. The user runs
   `npm run setup` in their own terminal (in Claude Code: `! npm run setup`).
 - **Ask before every change in Venroys** (products, prices, delivery, publishing). Say exactly what will change.
-- **Practice store first.** Use the sandbox until a test purchase is paid. Only then switch to live keys.
+- **Practice store first, unless the store is ready.** When `get_store_profile` returns
+  `recommended_path: "build_live"`, the store is verified and fully set up: build with live keys directly. Its
+  payment test is the user's first real order, which they refund. Otherwise use the sandbox until a test purchase
+  is paid, and only then switch to live keys.
 - **A redirect is not a payment.** Confirm "paid" with the MCP tool `list_orders` or the `order.paid` webhook.
 - Read [venroys.md → Things that surprise people](venroys.md#things-that-surprise-people) before you change
   checkout code.
@@ -34,10 +38,46 @@ pending"). Then:
    creates a real order.
 3. Skip step 7. In step 10 the user's own first real order is the payment test; they refund it afterwards.
 
-## 0. Get the store brief first
+## 0. Read the store first
 
-Don't start building from a one-line request like *"I want a fully working webshop."* First get a filled-in
-[store brief](store-brief.md). It is published at https://docs.venroys.com/developers/build-with-ai.
+1. **Read the store.** Connect the **live** MCP server (`venroys`, see step 2) and call `get_store_profile`. If the
+   user only wants to practise, or MCP isn't available, go to "Store brief" below.
+2. **`ready: true` with `recommended_path: "build_live"`: fast path.** Don't send the store brief. Send **one**
+   message, then end your turn:
+   - What you'll build: the starter's pages (home, shop, product pages, bag, checkout, account, about, shipping,
+     returns), the shop name, the products (`catalog`: how many, own stock or Printful, collections), where it
+     ships from and to (`shipping`), the currency, and checkout on the Venroys payment page.
+   - The business details for the legal pages: legal name, address and contact email from `business`. If
+     `business.confirm_with_seller` is `true`, ask the user to confirm them: they come from the company settings,
+     and `contact_email` may be their sign-in address rather than a shop address.
+   - The look you'll go for, from `brand` (logo, `primary_color`, `font_family`, `logo_metadata.dominantColor`),
+     and one question: *"Anything about the look? Otherwise I'll go with this."*
+   - What they'll do themselves: approve the connection, create two **live** keys and run `npm run setup`, and
+     place and refund the first real order.
+   - *"Say yes to start."*
+
+   When they answer, save the plan and their answers as `store-brief.md` (no secrets) so later sessions build from
+   the same answers. Then do steps 1, 3, 5, 6, 8 and 9 with live keys. Skip step 4 (the store is already set up;
+   propose a change only if the user asked for one) and step 7 (no sandbox). Step 10 is the payment test.
+3. **`ready: false`:** tell the user, in one message, each check whose `status` is `missing` (use its `message`),
+   and any `missing_permissions` (they reconnect and tick those). They can fix them in Venroys and say "done"
+   (call `get_store_profile` again), or fill in the store brief instead.
+
+| Profile | Goes to |
+|---|---|
+| `brand.name` (or `store.name`), `brand.description` | `shop.name`, `shop.description`; draft `tagline` and `home` from them |
+| `business.legal_name`, `business.address_text`, `business.contact_email` | `shop.legalName`, `shop.address`, `shop.contact` |
+| `store.currency`, `business.address.country` | `shop.currency`, `shop.locale`, `shop.timeZone` |
+| `shipping.ships_from`, `shipping.delivery_countries` | `shop.location`, `shop.shipping.lines` |
+| `catalog.published_by_source` | `shop.shipping.lines` wording (Printful orders ship from Printful) |
+| `brand.primary_color`, `brand.logo_url`, `brand.font_family` | `shop.theme.accent` (pick `onAccent` for contrast); logo and font are code changes in `components/` |
+| `catalog.collections` | Nothing to set: the shop page reads collections from Venroys |
+
+### Store brief
+
+Don't start building from a one-line request like *"I want a fully working webshop."* for a store that isn't
+ready. First get a filled-in [store brief](store-brief.md). It is published at
+https://docs.venroys.com/developers/build-with-ai.
 
 1. **Look for a brief.** If the user pasted one, or there is a `store-brief.md` in the working folder with the
    **(required)** lines filled in, go to point 3.
@@ -77,7 +117,8 @@ Without the GitHub CLI: `npx degit Venroys/venroys-starter-shop my-shop`, then `
 
 ## 2. Connect the Venroys MCP server
 
-The MCP server lets you read and change the user's store with their approval. Connect the **sandbox** first.
+The MCP server lets you read and change the user's store with their approval. On the fast path, connect the
+**live** server (`venroys`). Otherwise connect the **sandbox** first.
 
 - **Claude Code:** this repository's `.mcp.json` already lists `venroys-sandbox` and `venroys`. Ask the user to
   approve them when Claude Code asks, or run:
@@ -92,7 +133,7 @@ The MCP server lets you read and change the user's store with their approval. Co
 A browser window opens. The user signs in and approves. If the URL returns "not found", MCP isn't enabled for
 their account yet: continue without it and tell the user which steps they must do in the dashboard.
 
-Then call `get_store`. It shows the store name, currency, verification, payout status and what is still due.
+Then call `get_store_profile` (step 0). `get_store` shows just the name, currency, verification and payouts.
 
 ## 3. Keys
 
@@ -102,6 +143,10 @@ Ask the user to open **Venroys → Developers → API keys** (in the sandbox fir
   and, later, the shop's `https://` address. Origins can't be edited afterwards; a new key is fine.
 - a **secret key** with `locations:read`, `customers:read`, `customers:write`, `carts:write` and
   `checkout:create`. Keys never gain permissions later.
+
+On the fast path the keys are **live** keys (`vr_pk_live_`, `vr_sk_live_`). The Venroys payment page needs no
+allowed origins, so the publishable key can have none for now; add the shop's `https://` address only when the
+user wants payment on their own site (live keys never accept `127.0.0.1`).
 
 Then the user runs `npm run setup` and types both keys. It writes `.env.local` and runs the readiness check.
 
@@ -126,6 +171,7 @@ npm run dev
 ```
 
 Open http://127.0.0.1:3000 (not `localhost`: sandbox keys only accept `127.0.0.1`) and check the home page, a product page, the bag and `/setup`.
+With live keys, click through up to the checkout page but **don't pay**: that would be a real order.
 Product photos beyond the first go in `public/products/` and `shop.extraPhotos`.
 
 ## 6. Ready-to-sell check
@@ -138,6 +184,8 @@ Fix every item with `"status": "todo"`. Items with `"status": "manual"` are for 
 them which ones are left.
 
 ## 7. Test purchase in the sandbox
+
+Skip this step on the fast path: step 10 is the payment test.
 
 The user buys one product on http://127.0.0.1:3000 with the Stripe test card `4242 4242 4242 4242`, any future
 date and any CVC. Then confirm with `list_orders` that its payment status is **paid**. If it isn't, read the
@@ -164,6 +212,8 @@ least `order.paid`, `product.updated` and `inventory.updated`, then puts the sig
 `VENROYS_WEBHOOK_SECRETS` (`npx vercel env add …`) and redeploys.
 
 ## 10. Go live
+
+On the fast path you are already live: do points 3 and 4 only.
 
 1. Repeat steps 2, 3 and 8 with the **live** MCP server (`venroys`) and live keys (`vr_pk_live_`,
    `vr_sk_live_`).
