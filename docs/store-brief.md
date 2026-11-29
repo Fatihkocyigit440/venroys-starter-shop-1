@@ -117,7 +117,8 @@ Anything that must work before you call it finished. <!-- e.g. "Customers can lo
 The agent does the rest, and tells you when it needs each one:
 
 - Approve the Venroys connection in your browser.
-- Create two API keys in the seller app under Developers → API keys and type them into `npm run setup` in
+- Approve the shop's two API keys in your browser when the agent runs `npm run connect` (no copying keys). If
+  that isn't available yet: create them under Developers → API keys and type them into `npm run setup` in
   your own terminal. The agent tells you which permissions to tick.
 - Finish Venroys Payments onboarding (identity and bank checks).
 - Say yes or no to every change the agent wants to make in your Venroys store.

@@ -9,15 +9,17 @@ The user does five things themselves. Everything else is yours.
 | The user does | Why |
 |---|---|
 | Approves the Venroys connection in their browser | MCP sign-in is their consent |
-| Creates the API keys and types them into `npm run setup` | Secret keys never go through the chat |
+| Approves the shop's API keys in the browser when you run `npm run connect` | Secret keys never go through the chat |
 | Finishes Venroys Payments onboarding | Identity and bank checks are legal steps only they can do |
 | Approves every change you make in their Venroys store | They own the store |
 | Pays for the first real order | Proof that real money arrives |
 
 ## Rules
 
-- **Never ask for API keys in the chat** and never write them into code, commits or logs. The user runs
-  `npm run setup` in their own terminal (in Claude Code: `! npm run setup`).
+- **Never ask for API keys in the chat** and never write them into code, commits or logs. Run
+  `npm run connect` (step 3): the user approves in the browser and the keys go straight into `.env.local`. Don't
+  read or print `.env.local`. Only if that isn't available does the user type keys into `npm run setup` in their
+  own terminal (in Claude Code: `! npm run setup`).
 - **Ask before every change in Venroys** (products, prices, delivery, publishing). Say exactly what will change.
 - **Practice store first, unless the store is ready.** When `get_store_profile` returns
   `recommended_path: "build_live"`, the store is verified and fully set up: build with live keys directly. Its
@@ -52,8 +54,8 @@ pending"). Then:
      and `contact_email` may be their sign-in address rather than a shop address.
    - The look you'll go for, from `brand` (logo, `primary_color`, `font_family`, `logo_metadata.dominantColor`),
      and one question: *"Anything about the look? Otherwise I'll go with this."*
-   - What they'll do themselves: approve the connection, create two **live** keys and run `npm run setup`, and
-     place and refund the first real order.
+   - What they'll do themselves: approve the MCP connection, approve the shop's keys in the browser
+     (`npm run connect`), and place and refund the first real order.
    - *"Say yes to start."*
 
    When they answer, save the plan and their answers as `store-brief.md` (no secrets) so later sessions build from
@@ -137,7 +139,27 @@ Then call `get_store_profile` (step 0). `get_store` shows just the name, currenc
 
 ## 3. Keys
 
-Ask the user to open **Venroys → Developers → API keys** (in the sandbox first) and create:
+Run this in the shop's folder (in the sandbox first: add `-- --sandbox`; on the fast path, without it):
+
+```sh
+npm run connect                 # live store
+npm run connect -- --sandbox    # practice store
+```
+
+It prints a Venroys link and opens it in the browser. Tell the user to sign in as the store owner and click
+**Approve and create keys**. Venroys creates a publishable and a secret key with exactly the permissions this
+starter needs and sends them straight to the command, which writes `.env.local` and runs the readiness check.
+Neither you nor the chat sees the keys. The command waits up to 10 minutes for the approval: run it in the
+background if your tool has a shorter timeout, or ask the user to run it (in Claude Code: `! npm run connect`).
+
+- Sandbox keys accept `http://127.0.0.1:3000`. Live keys get no allowed origins, because the Venroys payment
+  page needs none. When the user wants payment on their own site and the address is known, run
+  `npm run connect -- --site https://their-domain` (origins can't be edited afterwards; this makes a new pair,
+  and the old pair can be revoked in **Developers → API keys**).
+- `--name "Shop name"` overrides the key name (default: `shop.name` from `shop.config.ts`).
+
+**Fallback** when `npm run connect` says the Venroys server doesn't support it yet: ask the user to open
+**Venroys → Developers → API keys** (in the sandbox first) and create:
 
 - a **publishable key** whose allowed origins include `http://127.0.0.1:3000` (local testing, sandbox only)
   and, later, the shop's `https://` address. Origins can't be edited afterwards; a new key is fine.
@@ -148,7 +170,8 @@ On the fast path the keys are **live** keys (`vr_pk_live_`, `vr_sk_live_`). The 
 allowed origins, so the publishable key can have none for now; add the shop's `https://` address only when the
 user wants payment on their own site (live keys never accept `127.0.0.1`).
 
-Then the user runs `npm run setup` and types both keys. It writes `.env.local` and runs the readiness check.
+Then the user runs `npm run setup` in their own terminal and types both keys. It writes `.env.local` and runs
+the readiness check.
 
 ## 4. Set up the store (MCP, with the user's approval)
 

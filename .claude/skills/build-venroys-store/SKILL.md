@@ -11,7 +11,9 @@ Follow [docs/build-a-store.md](../../../docs/build-a-store.md) step by step. Kee
   end your turn. On yes, build with live keys and skip the sandbox; the first real order, refunded, is the test.
 - Otherwise, without a filled-in [store brief](../../../docs/store-brief.md) (pasted, or `store-brief.md` in the
   folder), send the user the brief plus the missing checks and end your turn. Build only from their answers.
-- Never ask for API keys in the chat. The user runs `! npm run setup` in their own terminal.
+- Never ask for API keys in the chat. Run `npm run connect` (`-- --sandbox` for the practice store; it waits up to
+  10 minutes, so run it in the background): the user approves in the browser and the keys go straight into
+  `.env.local`. Don't read that file. Fallback: the user runs `! npm run setup` in their own terminal.
 - Ask before every change in the Venroys store, and say exactly what will change.
 - Off the fast path, work in the sandbox (`venroys-sandbox` MCP server, `vr_*_test_` keys) until a test
   purchase is paid.

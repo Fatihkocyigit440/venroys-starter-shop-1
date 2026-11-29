@@ -1,14 +1,10 @@
 // npm run setup: type your two Venroys keys into your own terminal. They are saved in
 // .env.local (never committed) and never shown on screen, so an AI agent helping you
 // never sees them. Then the readiness check runs.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { parseEnv } from "node:util";
 import { createInterface } from "node:readline";
+import { ENV_FILE, keyMode as mode, printChecks, readEnvLocal, saveEnvLocal } from "./env-local.mts";
 
-const FILE = ".env.local";
-const current: Record<string, string> = existsSync(FILE)
-  ? (parseEnv(readFileSync(FILE, "utf8")) as Record<string, string>)
-  : {};
+const current = readEnvLocal();
 
 // Reads one line; on a terminal the typed characters are hidden.
 function ask(question: string, hidden: boolean): Promise<string> {
@@ -39,10 +35,10 @@ async function key(name: string, prefix: string, label: string) {
 }
 
 console.log("\nConnect this shop to your Venroys store.");
+console.log("Tip: npm run connect does this without copying keys: you approve in your browser.");
 console.log("Create the keys in Venroys → Developers → API keys. Test keys (vr_pk_test_, vr_sk_test_) use the practice store.\n");
 const pk = await key("VENROYS_PUBLISHABLE_KEY", "vr_pk_", "Publishable key");
 const sk = await key("VENROYS_SECRET_KEY", "vr_sk_", "Secret key");
-const mode = (k: string) => (k.includes("_test_") ? "test" : "live");
 if (mode(pk) !== mode(sk)) {
   console.log("\nOne key is a test key and the other a live key. Use two of the same kind, then run npm run setup again.");
   process.exit(1);
@@ -56,18 +52,6 @@ const values: Record<string, string> = {
   VENROYS_SECRET_KEY: sk,
   NEXT_PUBLIC_SITE_URL: site.replace(/\/$/, ""),
 };
-writeFileSync(
-  FILE,
-  "# Written by npm run setup. Never commit this file.\n" +
-    Object.entries(values).map(([k, v]) => `${k}=${v}`).join("\n") +
-    "\n",
-  { mode: 0o600 },
-);
-console.log(`\nSaved to ${FILE} (${mode(pk)} keys). Checking your store…`);
-
-for (const [k, v] of Object.entries(values)) process.env[k] = v;
-const { runChecks } = await import("../lib/readiness.ts");
-const checks = await runChecks();
-const mark = { ok: "✓", todo: "✗", manual: "?" } as const;
-for (const c of checks) console.log(`${mark[c.status]} ${c.title}\n  ${c.detail}`);
-console.log("\nNext: npm run dev, then open http://127.0.0.1:3000 and /setup.");
+saveEnvLocal(values, "npm run setup");
+console.log(`\nSaved to ${ENV_FILE} (${mode(pk)} keys). Checking your store…`);
+await printChecks(values);
