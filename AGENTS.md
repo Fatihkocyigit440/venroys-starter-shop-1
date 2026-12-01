@@ -10,8 +10,9 @@ MCP server and call `get_store_profile`. If it says `ready: true`, build from th
 message, ask only about the look, live keys, no sandbox). Otherwise, if the user hasn't given you a filled-in
 [store brief](docs/store-brief.md), hand them the brief with what's missing and wait before building anything.
 Then: copy the starter, set up the store with the user's approval, make it theirs in `shop.config.ts`, run
-`npm run check -- --json`, test a purchase, deploy, go live. Never ask for API keys in the chat: the user runs
-`npm run setup` in their own terminal.
+`npm run check -- --json`, test a purchase, deploy, go live. Never ask for API keys in the chat: run
+`npm run connect` (the user approves in the browser and the keys go straight into `.env.local`; don't read that
+file). Only if that isn't available does the user run `npm run setup` in their own terminal.
 
 ## Before you change anything
 

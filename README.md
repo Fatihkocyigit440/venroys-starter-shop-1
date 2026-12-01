@@ -38,7 +38,7 @@ Otherwise the agent first gives you the [store brief](https://docs.venroys.com/d
 delivery, look and pages. Fill it in and send it back. Or fill it in beforehand, save it as `store-brief.md` in
 the folder and add *"Use my store-brief.md"* to the prompt. Then the agent copies the starter, connects to your store through the Venroys MCP server, sets up products and
 delivery with your approval, makes the site yours, tests a purchase with a test card and deploys it. You approve
-the connection, type your keys into `npm run setup` in your own terminal (never into the chat), finish payments
+the connection, approve the shop's keys in your browser (`npm run connect`, so nobody copies a key), finish payments
 onboarding in Venroys, and place the first real order. The full playbook is in
 [docs/build-a-store.md](docs/build-a-store.md).
 
@@ -55,6 +55,10 @@ Click **Deploy** above. Vercel copies this shop to your GitHub account and puts 
 (Or on GitHub: **Use this template**, then import it in Vercel.)
 
 ### 2. Add your keys
+
+Working on your own computer? Run `npm run connect` (or `npm run connect -- --sandbox` for test keys), approve
+in the browser, and the keys are saved in `.env.local` for you. For the Vercel deploy above, add the same two
+values in Vercel, or create keys yourself:
 
 In Venroys, go to **Developers → API keys** and create:
 
@@ -110,7 +114,8 @@ https://docs.venroys.com/llms.txt. Shop-specific changes go in `shop.config.ts`;
 ## For developers
 
 ```sh
-npm run setup                # type your two keys (saved in .env.local)
+npm run connect              # approve in the browser; your two keys are saved in .env.local
+npm run setup                # or type your two keys yourself
 npm install
 npm run dev                  # http://localhost:3000
 npm run check                # is this shop ready to sell?
