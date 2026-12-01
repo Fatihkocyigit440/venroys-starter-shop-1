@@ -5,10 +5,11 @@ and shopper accounts; this app keeps no database.
 
 ## Building a store for a user
 
-Follow [docs/build-a-store.md](docs/build-a-store.md) step by step. **Start with step 0:** if the user hasn't
-given you a filled-in [store brief](docs/store-brief.md), hand them the brief and wait for it before building
-anything. Then: copy the starter, connect the Venroys MCP
-server (sandbox first), set up the store with the user's approval, make it theirs in `shop.config.ts`, run
+Follow [docs/build-a-store.md](docs/build-a-store.md) step by step. **Start with step 0:** connect the Venroys
+MCP server and call `get_store_profile`. If it says `ready: true`, build from the profile (the fast path: one plan
+message, ask only about the look, live keys, no sandbox). Otherwise, if the user hasn't given you a filled-in
+[store brief](docs/store-brief.md), hand them the brief with what's missing and wait before building anything.
+Then: copy the starter, set up the store with the user's approval, make it theirs in `shop.config.ts`, run
 `npm run check -- --json`, test a purchase, deploy, go live. Never ask for API keys in the chat: the user runs
 `npm run setup` in their own terminal.
 
@@ -26,7 +27,8 @@ server (sandbox first), set up the store with the user's approval, make it their
 - Keep the hosted Venroys payment page as the fallback for embedded checkout. Nothing is charged before Pay,
   so falling back is always safe before that point.
 - Every Venroys write sends an `Idempotency-Key`. Reuse the same key when retrying the same request.
-- Test keys (`_test_`) and live keys (`_live_`) never mix. Test against the practice store first.
+- Test keys (`_test_`) and live keys (`_live_`) never mix. Test against the practice store first, unless
+  `get_store_profile` returns `recommended_path: "build_live"`.
 
 ## Check your work
 

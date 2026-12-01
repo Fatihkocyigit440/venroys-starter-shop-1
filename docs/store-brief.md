@@ -3,6 +3,9 @@
 Fill this in before an AI agent builds your shop. It takes about 15 minutes, and it is what lets the agent
 build the whole shop in one go instead of asking you questions all day.
 
+**Already fully set up in Venroys?** If your products, delivery prices, business details, ID check and payouts
+are done, skip this brief: ask your agent to build the shop. It reads your store and asks only about the look.
+
 **How to use it**
 
 1. Copy this file (also at https://docs.venroys.com/developers/store-brief.md), or ask your agent:
@@ -114,7 +117,8 @@ Anything that must work before you call it finished. <!-- e.g. "Customers can lo
 The agent does the rest, and tells you when it needs each one:
 
 - Approve the Venroys connection in your browser.
-- Create two API keys in Venroys and type them into `npm run setup` in your own terminal.
+- Create two API keys in the seller app under Developers → API keys and type them into `npm run setup` in
+  your own terminal. The agent tells you which permissions to tick.
 - Finish Venroys Payments onboarding (identity and bank checks).
 - Say yes or no to every change the agent wants to make in your Venroys store.
 - Place and refund your first real order.
